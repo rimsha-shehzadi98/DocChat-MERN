@@ -1,9 +1,14 @@
+const dns = require("node:dns");
+
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 // server/src/index.js  -- the entry point of your Express API
 
 require("dotenv").config();          // load variables from the .env file
 const express = require("express");
 const connectDB = require("./config/db");
 const Note = require("./models/Note");
+const authRoutes = require("./routes/auth");
 
 const app = express();               // create the app (the "kitchen manager")
 const PORT = process.env.PORT || 4000;
@@ -16,6 +21,9 @@ app.use((req, res, next) => {
   console.log(`${req.method} ${req.url}`);
   next();
 });
+
+// All auth routes live under /api/auth
+app.use("/api/auth", authRoutes);
 
 app.get("/", (req, res) => {
   res.send("DocChat API is running");
