@@ -6,12 +6,17 @@ dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 require("dotenv").config();          // load variables from the .env file
 const express = require("express");
+const cors = require("cors");
 const connectDB = require("./config/db");
 const Note = require("./models/Note");
 const authRoutes = require("./routes/auth");
 
 const app = express();               // create the app (the "kitchen manager")
 const PORT = process.env.PORT || 4000;
+
+// CORS: browsers block a page on one address (React, port 5173) from calling
+// another address (Express, port 4000) unless the server explicitly allows it.
+app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 
 // Middleware: lets Express read JSON sent in a request body (req.body)
 app.use(express.json());
