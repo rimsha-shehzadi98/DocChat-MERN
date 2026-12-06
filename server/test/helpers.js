@@ -46,4 +46,4 @@ function pdfForm(name = "handbook.pdf", bytes = tinyPdf(), type = "application/p
   return form;
 }
 
-module.exports = { call, makeTenant, pdfForm, tinyPdf };
+module.exports = { BASE, call, makeTenant, pdfForm, tinyPdf };

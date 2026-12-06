@@ -39,6 +39,34 @@ router.get("/", async (req, res) => {
   res.json(docs);
 });
 
+// GET /api/documents/:id/file -> the PDF itself, so the browser can show it
+router.get("/:id/file", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).json({ error: "document not found" });
+  }
+  // Filtered by orgId, so another company's document id is simply "not found"
+  const doc = await Document.findOne({ _id: req.params.id, orgId: req.org.id });
+  if (!doc) {
+    return res.status(404).json({ error: "document not found" });
+  }
+
+  let bytes;
+  try {
+    bytes = await storage.read(doc.storageKey);
+  } catch {
+    return res.status(404).json({ error: "the file is missing from storage" });
+  }
+
+  res.set({
+    "Content-Type": "application/pdf",
+    // "inline" = show it in the browser's PDF viewer instead of forcing a download
+    "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(doc.title)}`,
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "private, max-age=0",
+  });
+  res.send(bytes);
+});
+
 // POST /api/documents   multipart form, field name "file"
 router.post("/", upload.single("file"), async (req, res) => {
   if (!req.file) {

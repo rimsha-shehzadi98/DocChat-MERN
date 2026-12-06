@@ -3,7 +3,7 @@
 
 const { test, before } = require("node:test");
 const assert = require("node:assert/strict");
-const { call, makeTenant, pdfForm } = require("./helpers");
+const { BASE, call, makeTenant, pdfForm, tinyPdf } = require("./helpers");
 
 let acme, globex, doc;
 
@@ -69,6 +69,29 @@ test("a file over the size limit is rejected with a clear message", async () => 
 test("upload without login is rejected", async () => {
   const r = await call("/api/documents", { method: "POST", orgId: acme.orgId, body: pdfForm() });
   assert.equal(r.status, 401);
+});
+
+test("the owner can open the file and gets the same bytes back", async () => {
+  const res = await fetch(`${BASE}/api/documents/${doc._id}/file`, {
+    headers: { Authorization: `Bearer ${acme.token}`, "X-Org-Id": acme.orgId },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "application/pdf");
+  assert.match(res.headers.get("content-disposition"), /^inline/);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  assert.ok(bytes.equals(tinyPdf()));
+});
+
+test("the other company cannot open the file", async () => {
+  const res = await fetch(`${BASE}/api/documents/${doc._id}/file`, {
+    headers: { Authorization: `Bearer ${globex.token}`, "X-Org-Id": globex.orgId },
+  });
+  assert.equal(res.status, 404);
+});
+
+test("opening a file without login is rejected", async () => {
+  const res = await fetch(`${BASE}/api/documents/${doc._id}/file`, { headers: { "X-Org-Id": acme.orgId } });
+  assert.equal(res.status, 401);
 });
 
 test("the owner can delete it, and then it is gone", async () => {

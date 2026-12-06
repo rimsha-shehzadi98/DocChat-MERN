@@ -7,7 +7,7 @@ import { useToast } from "../ToastContext";
 import DropZone from "../components/DropZone";
 import StatusBadge from "../components/StatusBadge";
 import EmptyState from "../components/EmptyState";
-import { FileIcon, TrashIcon } from "../components/Icons";
+import { FileIcon, TrashIcon, ExternalIcon } from "../components/Icons";
 
 function formatSize(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -56,6 +56,26 @@ export default function Documents() {
     setUploading(false);
   }
 
+  // Open a PDF in a new browser tab
+  async function handleOpen(doc) {
+    // Open the tab FIRST, while we are still inside the click. Browsers block tabs opened later,
+    // after the download finishes, as pop-ups.
+    const tab = window.open("", "_blank");
+    try {
+      const blob = await api.getDocumentFile(doc._id);
+      const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        window.location.href = url;             // pop-ups are blocked: open it in this tab instead
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);   // free the memory a minute later
+    } catch (err) {
+      if (tab) tab.close();
+      toast(err.message, "error");
+    }
+  }
+
   async function handleDelete(doc) {
     if (!window.confirm(`Delete "${doc.title}"? This cannot be undone.`)) return;
     try {
@@ -96,17 +116,22 @@ export default function Documents() {
           <ul className="doc-list">
             {docs.map((d) => (
               <li key={d._id} className="doc-row">
-                <span className="doc-icon">
-                  <FileIcon size={22} />
-                </span>
-                <div className="doc-info">
-                  <strong className="doc-title">{d.title}</strong>
-                  <span className="muted">
-                    {formatSize(d.size)} · {new Date(d.createdAt).toLocaleDateString()}
-                    {d.pageCount ? ` · ${d.pageCount} pages` : ""}
+                <button className="doc-open" onClick={() => handleOpen(d)} title="Open PDF">
+                  <span className="doc-icon">
+                    <FileIcon size={22} />
                   </span>
-                </div>
+                  <span className="doc-info">
+                    <strong className="doc-title">{d.title}</strong>
+                    <span className="muted">
+                      {formatSize(d.size)} · {new Date(d.createdAt).toLocaleDateString()}
+                      {d.pageCount ? ` · ${d.pageCount} pages` : ""}
+                    </span>
+                  </span>
+                </button>
                 <StatusBadge status={d.status} title={d.errorMessage} />
+                <button className="icon-btn" onClick={() => handleOpen(d)} aria-label={`Open ${d.title}`} title="Open PDF">
+                  <ExternalIcon size={18} />
+                </button>
                 <button className="icon-btn danger-hover" onClick={() => handleDelete(d)} aria-label={`Delete ${d.title}`}>
                   <TrashIcon size={18} />
                 </button>

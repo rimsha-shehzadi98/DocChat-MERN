@@ -56,6 +56,27 @@ async function request(path, { method = "GET", body } = {}) {
   return data;
 }
 
+// Download a file as a Blob. A normal <a href> can't send our login header, so we fetch it ourselves.
+async function requestBlob(path) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const orgId = getOrgId();
+  if (orgId) headers["X-Org-Id"] = orgId;
+
+  const res = await fetch(`${API_URL}${path}`, { headers });
+  if (!res.ok) {
+    let message = "Could not open the file";
+    try {
+      message = (await res.json()).error || message;
+    } catch {
+      /* the reply wasn't JSON: keep the default message */
+    }
+    throw new Error(message);
+  }
+  return res.blob();
+}
+
 export const api = {
   register: (name, email, password) =>
     request("/api/auth/register", { method: "POST", body: { name, email, password } }),
@@ -73,6 +94,7 @@ export const api = {
     return request("/api/documents", { method: "POST", body: form });
   },
   deleteDocument: (id) => request(`/api/documents/${id}`, { method: "DELETE" }),
+  getDocumentFile: (id) => requestBlob(`/api/documents/${id}/file`),
 
   listNotes: () => request("/api/notes"),
   createNote: (text) => request("/api/notes", { method: "POST", body: { text } }),
