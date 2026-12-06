@@ -44,3 +44,37 @@ button:disabled { opacity: 0.6; cursor: default; }
 .error { color: #c62828; margin: 0; font-size: 0.9rem; }
 
 .center { text-align: center; margin-top: 20vh; }
+
+.card.wide { max-width: 560px; margin: 6vh auto; }
+
+.topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.topbar h1 { margin-bottom: 2px; }
+
+.muted { color: #6b7488; font-size: 0.9rem; }
+
+.org-picker { display: flex; flex-direction: column; gap: 12px; margin: 16px 0 24px; }
+
+select {
+  padding: 10px;
+  border: 1px solid #c6cddb;
+  border-radius: 8px;
+  font-size: 1rem;
+  background: #fff;
+}
+
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; }
+
+button.secondary { background: #e8ecf5; color: #1c2333; }
+
+.notes { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.notes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #f6f8fc;
+  border-radius: 8px;
+}
+.notes li.muted { justify-content: center; }
