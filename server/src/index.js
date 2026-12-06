@@ -8,8 +8,9 @@ require("dotenv").config();          // load variables from the .env file
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
-const Note = require("./models/Note");
 const authRoutes = require("./routes/auth");
+const orgRoutes = require("./routes/orgs");
+const noteRoutes = require("./routes/notes");
 
 const app = express();               // create the app (the "kitchen manager")
 const PORT = process.env.PORT || 4000;
@@ -38,39 +39,9 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// GET /api/notes -> all notes from MongoDB
-app.get("/api/notes", async (req, res) => {
-  const notes = await Note.find();
-  res.json(notes);
-});
-
-// GET /api/notes/:id -> one note
-app.get("/api/notes/:id", async (req, res) => {
-  const note = await Note.findById(req.params.id);
-  if (!note) {
-    return res.status(404).json({ error: "note not found" });
-  }
-  res.json(note);
-});
-
-// POST /api/notes -> create a note: { "text": "hello" }
-app.post("/api/notes", async (req, res) => {
-  const { text } = req.body;
-  if (!text) {
-    return res.status(400).json({ error: "text is required" });
-  }
-  const note = await Note.create({ text });
-  res.status(201).json(note);
-});
-
-// DELETE /api/notes/:id -> remove a note
-app.delete("/api/notes/:id", async (req, res) => {
-  const note = await Note.findByIdAndDelete(req.params.id);
-  if (!note) {
-    return res.status(404).json({ error: "note not found" });
-  }
-  res.status(204).send();
-});
+// Companies and their notes. Notes are protected: login + org membership required.
+app.use("/api/orgs", orgRoutes);
+app.use("/api/notes", noteRoutes);
 
 // Connect to the database first, and only then start accepting requests
 connectDB().then(() => {
