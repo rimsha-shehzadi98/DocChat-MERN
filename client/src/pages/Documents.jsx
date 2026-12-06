@@ -1,6 +1,6 @@
 // client/src/pages/Documents.jsx -- upload PDFs and see them listed with their status
 
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { useOrg } from "../OrgContext";
 import { useToast } from "../ToastContext";
@@ -8,6 +8,9 @@ import DropZone from "../components/DropZone";
 import StatusBadge from "../components/StatusBadge";
 import EmptyState from "../components/EmptyState";
 import { FileIcon, TrashIcon, ExternalIcon } from "../components/Icons";
+
+// The PDF viewer (and the big pdf.js library inside it) is only downloaded the first time someone opens a PDF
+const PdfViewer = lazy(() => import("../components/PdfViewer"));
 
 function formatSize(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -19,6 +22,8 @@ export default function Documents() {
   const toast = useToast();
   const [docs, setDocs] = useState(null);          // null = loading
   const [uploading, setUploading] = useState(false);
+  const [viewer, setViewer] = useState(null);       // the PDF currently open, or null
+  const [openingId, setOpeningId] = useState(null); // which document is being fetched
 
   // Load this company's documents; reload when the company changes
   useEffect(() => {
@@ -56,24 +61,27 @@ export default function Documents() {
     setUploading(false);
   }
 
-  // Open a PDF in a new browser tab
+  // Open a PDF in DocChat's own viewer (works whatever the browser's PDF setting is)
   async function handleOpen(doc) {
-    // Open the tab FIRST, while we are still inside the click. Browsers block tabs opened later,
-    // after the download finishes, as pop-ups.
-    const tab = window.open("", "_blank");
+    setOpeningId(doc._id);
     try {
       const blob = await api.getDocumentFile(doc._id);
-      const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
-      if (tab) {
-        tab.location.href = url;
-      } else {
-        window.location.href = url;             // pop-ups are blocked: open it in this tab instead
-      }
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);   // free the memory a minute later
+      setViewer({ title: doc.title, blob, data: await blob.arrayBuffer() });
     } catch (err) {
-      if (tab) tab.close();
       toast(err.message, "error");
+    } finally {
+      setOpeningId(null);
     }
+  }
+
+  // Save the file to the computer
+  function handleDownload() {
+    const url = URL.createObjectURL(viewer.blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = viewer.title;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
   async function handleDelete(doc) {
@@ -129,8 +137,14 @@ export default function Documents() {
                   </span>
                 </button>
                 <StatusBadge status={d.status} title={d.errorMessage} />
-                <button className="icon-btn" onClick={() => handleOpen(d)} aria-label={`Open ${d.title}`} title="Open PDF">
-                  <ExternalIcon size={18} />
+                <button
+                  className="icon-btn"
+                  onClick={() => handleOpen(d)}
+                  disabled={openingId === d._id}
+                  aria-label={`Open ${d.title}`}
+                  title="Open PDF"
+                >
+                  {openingId === d._id ? <span className="spinner small" /> : <ExternalIcon size={18} />}
                 </button>
                 <button className="icon-btn danger-hover" onClick={() => handleDelete(d)} aria-label={`Delete ${d.title}`}>
                   <TrashIcon size={18} />
@@ -140,6 +154,17 @@ export default function Documents() {
           </ul>
         )}
       </div>
+
+      {viewer && (
+        <Suspense fallback={null}>
+          <PdfViewer
+            title={viewer.title}
+            data={viewer.data}
+            onClose={() => setViewer(null)}
+            onDownload={handleDownload}
+          />
+        </Suspense>
+      )}
     </>
   );
 }
