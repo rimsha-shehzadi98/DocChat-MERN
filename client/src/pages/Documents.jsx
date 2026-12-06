@@ -1,16 +1,14 @@
 // client/src/pages/Documents.jsx -- upload PDFs and see them listed with their status
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { useOrg } from "../OrgContext";
 import { useToast } from "../ToastContext";
+import { useDocViewer } from "../useDocViewer";
 import DropZone from "../components/DropZone";
 import StatusBadge from "../components/StatusBadge";
 import EmptyState from "../components/EmptyState";
-import { FileIcon, TrashIcon, ExternalIcon } from "../components/Icons";
-
-// The PDF viewer (and the big pdf.js library inside it) is only downloaded the first time someone opens a PDF
-const PdfViewer = lazy(() => import("../components/PdfViewer"));
+import { FileIcon, TrashIcon, ExternalIcon, RetryIcon } from "../components/Icons";
 
 function formatSize(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -22,8 +20,7 @@ export default function Documents() {
   const toast = useToast();
   const [docs, setDocs] = useState(null);          // null = loading
   const [uploading, setUploading] = useState(false);
-  const [viewer, setViewer] = useState(null);       // the PDF currently open, or null
-  const [openingId, setOpeningId] = useState(null); // which document is being fetched
+  const { openDoc, openingId, viewerElement } = useDocViewer();
 
   // Load this company's documents; reload when the company changes
   useEffect(() => {
@@ -42,6 +39,27 @@ export default function Documents() {
     };
   }, [activeId, toast]);
 
+  // While any document is still waiting or being processed, ask the server for fresh statuses every 2 seconds.
+  // When everything is ready (or failed) this stops by itself.
+  const hasActive = docs?.some((d) => d.status === "uploaded" || d.status === "processing");
+  useEffect(() => {
+    if (!hasActive) return;
+    const timer = window.setInterval(() => {
+      api.listDocuments().then(setDocs).catch(() => {});   // a failed refresh is fine, the next one will try again
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [hasActive]);
+
+  async function handleRetry(doc) {
+    try {
+      const fresh = await api.retryDocument(doc._id);
+      setDocs((list) => list.map((d) => (d._id === fresh._id ? fresh : d)));
+      toast("Trying again...", "info");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  }
+
   // Upload the chosen files one after another
   async function handleFiles(files) {
     setUploading(true);
@@ -59,29 +77,6 @@ export default function Documents() {
       }
     }
     setUploading(false);
-  }
-
-  // Open a PDF in DocChat's own viewer (works whatever the browser's PDF setting is)
-  async function handleOpen(doc) {
-    setOpeningId(doc._id);
-    try {
-      const blob = await api.getDocumentFile(doc._id);
-      setViewer({ title: doc.title, blob, data: await blob.arrayBuffer() });
-    } catch (err) {
-      toast(err.message, "error");
-    } finally {
-      setOpeningId(null);
-    }
-  }
-
-  // Save the file to the computer
-  function handleDownload() {
-    const url = URL.createObjectURL(viewer.blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = viewer.title;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
   async function handleDelete(doc) {
@@ -124,7 +119,7 @@ export default function Documents() {
           <ul className="doc-list">
             {docs.map((d) => (
               <li key={d._id} className="doc-row">
-                <button className="doc-open" onClick={() => handleOpen(d)} title="Open PDF">
+                <button className="doc-open" onClick={() => openDoc(d._id, d.title)} title="Open PDF">
                   <span className="doc-icon">
                     <FileIcon size={22} />
                   </span>
@@ -132,14 +127,20 @@ export default function Documents() {
                     <strong className="doc-title">{d.title}</strong>
                     <span className="muted">
                       {formatSize(d.size)} · {new Date(d.createdAt).toLocaleDateString()}
-                      {d.pageCount ? ` · ${d.pageCount} pages` : ""}
+                      {d.pageCount ? ` · ${d.pageCount} ${d.pageCount === 1 ? "page" : "pages"}` : ""}
+                      {d.chunkCount ? ` · ${d.chunkCount} searchable pieces` : ""}
                     </span>
                   </span>
                 </button>
                 <StatusBadge status={d.status} title={d.errorMessage} />
+                {d.status === "failed" && (
+                  <button className="icon-btn" onClick={() => handleRetry(d)} aria-label={`Retry ${d.title}`} title="Try again">
+                    <RetryIcon size={18} />
+                  </button>
+                )}
                 <button
                   className="icon-btn"
-                  onClick={() => handleOpen(d)}
+                  onClick={() => openDoc(d._id, d.title)}
                   disabled={openingId === d._id}
                   aria-label={`Open ${d.title}`}
                   title="Open PDF"
@@ -155,16 +156,7 @@ export default function Documents() {
         )}
       </div>
 
-      {viewer && (
-        <Suspense fallback={null}>
-          <PdfViewer
-            title={viewer.title}
-            data={viewer.data}
-            onClose={() => setViewer(null)}
-            onDownload={handleDownload}
-          />
-        </Suspense>
-      )}
+      {viewerElement}
     </>
   );
 }

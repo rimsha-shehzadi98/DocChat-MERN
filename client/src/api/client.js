@@ -95,6 +95,9 @@ export const api = {
   },
   deleteDocument: (id) => request(`/api/documents/${id}`, { method: "DELETE" }),
   getDocumentFile: (id) => requestBlob(`/api/documents/${id}/file`),
+  retryDocument: (id) => request(`/api/documents/${id}/retry`, { method: "POST" }),
+
+  search: (query) => request("/api/search", { method: "POST", body: { query } }),
 
   listNotes: () => request("/api/notes"),
   createNote: (text) => request("/api/notes", { method: "POST", body: { text } }),

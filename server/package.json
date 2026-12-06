@@ -6,18 +6,24 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
+    "worker": "nodemon src/worker/index.js",
+    "create-index": "node scripts/createVectorIndex.js",
+    "reprocess": "node scripts/reprocessAll.js",
     "test": "node --test \"test/**/*.test.js\""
   },
   "keywords": [],
   "type": "commonjs",
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "bullmq": "^6.7.12",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "ioredis": "^6.1.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.2",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

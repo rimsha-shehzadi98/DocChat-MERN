@@ -4,7 +4,9 @@ const express = require("express");
 const mongoose = require("mongoose");
 const multer = require("multer");
 const Document = require("../models/Document");
+const Chunk = require("../models/Chunk");
 const storage = require("../services/storage");
+const { enqueueDocument, clearJob } = require("../queues/documentQueue");
 const requireLogin = require("../middleware/requireLogin");
 const { requireOrgMember } = require("../middleware/requireOrgMember");
 
@@ -31,7 +33,7 @@ const upload = multer({
 router.use(requireLogin, requireOrgMember);
 
 // What the browser is allowed to see about a document (never storageKey)
-const PUBLIC_FIELDS = "title size status pageCount errorMessage uploadedBy createdAt";
+const PUBLIC_FIELDS = "title size status pageCount chunkCount errorMessage uploadedBy createdAt";
 
 // GET /api/documents -> this company's documents, newest first
 router.get("/", async (req, res) => {
@@ -88,12 +90,49 @@ router.post("/", upload.single("file"), async (req, res) => {
       storageKey,
       size: req.file.size,
     });
-    // Stage 6 part B will add the job to the queue here.
-    res.status(201).json(await Document.findById(doc._id).select(PUBLIC_FIELDS));
+    const saved = await Document.findById(doc._id).select(PUBLIC_FIELDS);
+
+    // Put "process this document" on the to-do list, then reply straight away.
+    // If Redis is down the upload still succeeds: the document stays "uploaded" and the worker
+    // picks it up the next time it starts (see the catch-up step in worker/index.js).
+    try {
+      await enqueueDocument(doc._id);
+    } catch (err) {
+      console.error(`Could not queue document ${doc._id}: ${err.message}`);
+    }
+
+    res.status(201).json(saved);
   } catch (err) {
     await storage.remove(storageKey);     // don't leave an orphan file if saving the record failed
     throw err;
   }
+});
+
+// POST /api/documents/:id/retry -> try processing a failed document again
+router.post("/:id/retry", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).json({ error: "document not found" });
+  }
+  const doc = await Document.findOne({ _id: req.params.id, orgId: req.org.id });
+  if (!doc) {
+    return res.status(404).json({ error: "document not found" });
+  }
+  if (doc.status !== "failed") {
+    return res.status(409).json({ error: "only failed documents can be retried" });
+  }
+
+  doc.status = "uploaded";
+  doc.errorMessage = undefined;
+  await doc.save();
+
+  try {
+    await clearJob(doc._id);              // forget the old failed job, otherwise the same id is refused
+    await enqueueDocument(doc._id);
+  } catch (err) {
+    console.error(`Could not queue document ${doc._id}: ${err.message}`);
+  }
+
+  res.json(await Document.findById(doc._id).select(PUBLIC_FIELDS));
 });
 
 // DELETE /api/documents/:id -> admins can delete any; members only their own
@@ -110,6 +149,7 @@ router.delete("/:id", async (req, res) => {
   }
 
   await storage.remove(doc.storageKey);
+  await Chunk.deleteMany({ documentId: doc._id });     // its searchable pieces go too, or search would still find them
   await doc.deleteOne();
   res.status(204).send();
 });

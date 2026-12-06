@@ -8,6 +8,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Documents from "./pages/Documents";
 import Chat from "./pages/Chat";
+import Search from "./pages/Search";
 import Notes from "./pages/Notes";
 
 // Wraps the app frame: if nobody is logged in, send them to /login instead
@@ -36,6 +37,7 @@ export default function App() {
       >
         <Route index element={<Navigate to="/documents" replace />} />
         <Route path="/documents" element={<Documents />} />
+        <Route path="/search" element={<Search />} />
         <Route path="/chat" element={<Chat />} />
         <Route path="/notes" element={<Notes />} />
       </Route>

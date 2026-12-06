@@ -8,10 +8,11 @@ import OrgSwitcher from "./OrgSwitcher";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
 import Onboarding from "./Onboarding";
-import { Logo, FileIcon, ChatIcon, NoteIcon, MenuIcon } from "./Icons";
+import { Logo, FileIcon, ChatIcon, NoteIcon, MenuIcon, SearchIcon } from "./Icons";
 
 const NAV = [
   { to: "/documents", label: "Documents", icon: FileIcon },
+  { to: "/search", label: "Search", icon: SearchIcon },
   { to: "/chat", label: "Chat", icon: ChatIcon },
   { to: "/notes", label: "Notes", icon: NoteIcon, tag: "practice" },
 ];

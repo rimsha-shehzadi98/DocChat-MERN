@@ -11,7 +11,8 @@ const documentSchema = new Schema(
     title: { type: String, required: true, trim: true },       // the original file name
     storageKey: { type: String, required: true },              // where the file lives (never sent to the browser)
     size: { type: Number, required: true },                    // bytes
-    pageCount: Number,                                         // filled in by the worker later
+    pageCount: Number,                                         // filled in by the worker
+    chunkCount: Number,                                        // how many searchable pieces it was cut into
 
     // uploaded -> processing -> ready   (or failed)
     status: {
