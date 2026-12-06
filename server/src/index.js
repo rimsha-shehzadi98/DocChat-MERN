@@ -11,6 +11,7 @@ const connectDB = require("./config/db");
 const authRoutes = require("./routes/auth");
 const orgRoutes = require("./routes/orgs");
 const noteRoutes = require("./routes/notes");
+const documentRoutes = require("./routes/documents");
 
 const app = express();               // create the app (the "kitchen manager")
 const PORT = process.env.PORT || 4000;
@@ -42,6 +43,21 @@ app.get("/api/health", (req, res) => {
 // Companies and their notes. Notes are protected: login + org membership required.
 app.use("/api/orgs", orgRoutes);
 app.use("/api/notes", noteRoutes);
+app.use("/api/documents", documentRoutes);
+
+// Error handler: any error thrown in a route ends up here and becomes a clean JSON reply.
+// (Express recognises it as an error handler because it has FOUR parameters.)
+app.use((err, req, res, next) => {
+  if (err.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).json({ error: `file is too large (max ${Number(process.env.UPLOAD_MAX_MB) || 20} MB)` });
+  }
+  if (err.name === "MulterError") {
+    return res.status(400).json({ error: err.message });
+  }
+  const status = err.status || 500;
+  if (status >= 500) console.error(err);           // real bugs go to the terminal
+  res.status(status).json({ error: status >= 500 ? "something went wrong on the server" : err.message });
+});
 
 // Connect to the database first, and only then start accepting requests
 connectDB().then(() => {

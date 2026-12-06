@@ -28,7 +28,10 @@ export function saveOrgId(orgId) {
 // Sends a request to Express. Adds the login token and the chosen company automatically.
 async function request(path, { method = "GET", body } = {}) {
   const headers = {};
-  if (body) headers["Content-Type"] = "application/json";
+  // A FormData (file upload) must NOT get a Content-Type from us: the browser adds it,
+  // including the boundary text that separates the parts.
+  const isForm = body instanceof FormData;
+  if (body && !isForm) headers["Content-Type"] = "application/json";
 
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -40,7 +43,7 @@ async function request(path, { method = "GET", body } = {}) {
   const res = await fetch(`${API_URL}${path}`, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
 
   // 204 means "success, nothing to read"
@@ -62,6 +65,14 @@ export const api = {
 
   listOrgs: () => request("/api/orgs"),
   createOrg: (name) => request("/api/orgs", { method: "POST", body: { name } }),
+
+  listDocuments: () => request("/api/documents"),
+  uploadDocument: (file) => {
+    const form = new FormData();
+    form.append("file", file);              // "file" must match upload.single("file") on the server
+    return request("/api/documents", { method: "POST", body: form });
+  },
+  deleteDocument: (id) => request(`/api/documents/${id}`, { method: "DELETE" }),
 
   listNotes: () => request("/api/notes"),
   createNote: (text) => request("/api/notes", { method: "POST", body: { text } }),
