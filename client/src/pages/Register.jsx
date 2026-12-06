@@ -3,59 +3,65 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import { useToast } from "../ToastContext";
+import AuthShell from "../components/AuthShell";
 
 export default function Register() {
   const { register } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError("");
     setBusy(true);
     try {
       await register(name, email, password);
       navigate("/");
     } catch (err) {
-      setError(err.message);       // e.g. "email already registered"
-    } finally {
+      toast(err.message, "error"); // e.g. "email already registered"
       setBusy(false);
     }
   }
 
   return (
-    <div className="card">
-      <h1>Create your account</h1>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Name
-          <input value={name} onChange={(e) => setName(e.target.value)} required />
+    <AuthShell
+      title="Create your account"
+      subtitle="Start asking your documents questions in minutes."
+      footer={
+        <>
+          Already registered? <Link to="/login">Log in</Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="stack">
+        <label className="field">
+          <span>Name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
         </label>
-        <label>
-          Email
+        <label className="field">
+          <span>Email</span>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
-        <label>
-          Password (8+ characters)
+        <label className="field">
+          <span>Password</span>
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={8}
+            placeholder="At least 8 characters"
             required
           />
         </label>
-        {error && <p className="error">{error}</p>}
-        <button disabled={busy}>{busy ? "Creating..." : "Register"}</button>
+        <button className="btn btn-primary" disabled={busy}>
+          {busy ? "Creating..." : "Create account"}
+        </button>
       </form>
-      <p>
-        Already registered? <Link to="/login">Log in</Link>
-      </p>
-    </div>
+    </AuthShell>
   );
 }

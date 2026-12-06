@@ -2,14 +2,18 @@
 
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
+import { OrgProvider } from "./OrgContext";
+import AppLayout from "./components/AppLayout";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import Home from "./pages/Home";
+import Documents from "./pages/Documents";
+import Chat from "./pages/Chat";
+import Notes from "./pages/Notes";
 
-// Wraps a page: if nobody is logged in, send them to /login instead
+// Wraps the app frame: if nobody is logged in, send them to /login instead
 function Protected({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return <p className="center">Loading...</p>;
+  if (loading) return <div className="boot"><span className="spinner" /></div>;
   if (!user) return <Navigate to="/login" replace />;
   return children;
 }
@@ -17,9 +21,25 @@ function Protected({ children }) {
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Protected><Home /></Protected>} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+
+      {/* Every logged-in page lives inside the same frame (top bar + sidebar) */}
+      <Route
+        element={
+          <Protected>
+            <OrgProvider>
+              <AppLayout />
+            </OrgProvider>
+          </Protected>
+        }
+      >
+        <Route index element={<Navigate to="/documents" replace />} />
+        <Route path="/documents" element={<Documents />} />
+        <Route path="/chat" element={<Chat />} />
+        <Route path="/notes" element={<Notes />} />
+      </Route>
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
