@@ -103,12 +103,13 @@ export default function Search() {
                       <FileIcon size={16} /> {r.title}
                     </span>
                     <span className="role-tag">page {r.page}</span>
-                    <span className="score" title={`Similarity ${r.score}`}>
-                      <span className="score-bar">
-                        <span style={{ width: `${Math.round(r.score * 100)}%` }} />
-                      </span>
-                      {Math.round(r.score * 100)}%
-                    </span>
+                    {i === 0 && <span className="tag tag-best">Best match</span>}
+                    {r.matchedBy.includes("words") && (
+                      <span className="tag" title="Your words appear in this passage">exact words</span>
+                    )}
+                    {r.matchedBy.includes("meaning") && (
+                      <span className="tag" title="This passage means something similar to your question">similar meaning</span>
+                    )}
                   </span>
                   <span className="result-text">{r.text}</span>
                 </button>

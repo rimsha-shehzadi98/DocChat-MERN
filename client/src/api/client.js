@@ -77,6 +77,50 @@ async function requestBlob(path) {
   return res.blob();
 }
 
+// Ask the chat. The server replies with a STREAM of events (status, sources, token, done, error),
+// so words can appear as they are written. `on` holds one function per event name.
+async function chatStream(question, history, on, signal) {
+  const headers = { "Content-Type": "application/json" };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const orgId = getOrgId();
+  if (orgId) headers["X-Org-Id"] = orgId;
+
+  const res = await fetch(`${API_URL}/api/chat`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ question, history }),
+    signal,
+  });
+
+  // Problems found before streaming starts (not logged in, empty question, too many requests) come as normal JSON
+  if (!res.ok || !res.headers.get("content-type")?.includes("text/event-stream")) {
+    let message = "Something went wrong";
+    try {
+      message = (await res.json()).error || message;
+    } catch {
+      /* not JSON */
+    }
+    throw new Error(message);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop();                         // the last block may be unfinished
+    for (const block of blocks) {
+      const event = block.match(/^event: (.+)$/m)?.[1];
+      const data = block.match(/^data: (.+)$/m)?.[1];
+      if (event && data && on[event]) on[event](JSON.parse(data));
+    }
+  }
+}
+
 export const api = {
   register: (name, email, password) =>
     request("/api/auth/register", { method: "POST", body: { name, email, password } }),
@@ -98,6 +142,10 @@ export const api = {
   retryDocument: (id) => request(`/api/documents/${id}/retry`, { method: "POST" }),
 
   search: (query) => request("/api/search", { method: "POST", body: { query } }),
+
+  chat: chatStream,
+  chatHistory: () => request("/api/chat/history"),
+  clearChatHistory: () => request("/api/chat/history", { method: "DELETE" }),
 
   listNotes: () => request("/api/notes"),
   createNote: (text) => request("/api/notes", { method: "POST", body: { text } }),

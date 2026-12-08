@@ -8,6 +8,7 @@ const chunkSchema = new Schema(
     orgId: { type: Schema.Types.ObjectId, ref: "Org", required: true },
     documentId: { type: Schema.Types.ObjectId, ref: "Document", required: true, index: true },
 
+    title: { type: String, default: "" },              // the file name, copied here so keyword search can use it
     page: { type: Number, required: true },            // which PDF page the text came from (starts at 1)
     chunkIndex: { type: Number, required: true },      // position within the document
     text: { type: String, required: true },
@@ -18,5 +19,8 @@ const chunkSchema = new Schema(
   },
   { timestamps: true }
 );
+
+// Keyword search index. Starting with orgId means every keyword search is limited to one company first.
+chunkSchema.index({ orgId: 1, title: "text", text: "text" });
 
 module.exports = model("Chunk", chunkSchema);

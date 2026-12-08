@@ -1,0 +1,36 @@
+{
+  "_help": "Each question lists phrases ('any'). The search is correct if a returned piece of text contains ANY of them. 'negative' questions have no answer in the documents. Edit this file to match your own PDFs.",
+  "questions": [
+    { "q": "What is Rimsha's CGPA?", "any": ["CGPA 3.40"] },
+    { "q": "What did she do as an intern at Decodelabs?", "any": ["AI Engineer Intern"] },
+    { "q": "Which project used the ESP32-CAM?", "any": ["ESP32-CAM"] },
+    { "q": "What did she build for biometric dog identification?", "any": ["Nose ID"] },
+    { "q": "What are her research interests?", "any": ["RESEARCH INTERESTS"] },
+    { "q": "Which programming languages does she know?", "any": ["Languages: Python, JavaScript"] },
+    { "q": "What databases has she worked with?", "any": ["Databases: SQL Server"] },
+    { "q": "What is her email address?", "any": ["rimshashehzadi98@gmail.com"] },
+    { "q": "Which university did she study software engineering at?", "any": ["Government College Un"] },
+    { "q": "What is her typing speed?", "any": ["42 WPM"] },
+    { "q": "How accurate was her typing test?", "any": ["96%"] },
+    { "q": "What is the tuition fee on the University of Management and Technology voucher?", "any": ["103,188"] },
+    { "q": "When is the UMT fee voucher due?", "any": ["Due Date: 20 Oct 2026"] },
+    { "q": "How much is the convocation registration fee?", "any": ["Convocation Registration Fee 2026 2500"] },
+    { "q": "What is the due date for the convocation fee voucher?", "any": ["05-NOV-26"] },
+    { "q": "Which bank accepts the UMT fee payment?", "any": ["Meezan Bank"] },
+    { "q": "How much is the late fine per day after the due date?", "any": ["PKR 100 per day"] },
+    { "q": "Whose name is on the UMT student fee voucher?", "any": ["MUHAMMAD FARHAN"] },
+    { "q": "What is Rimsha's roll number at G.C. University Faisalabad?", "any": ["Roll No. 222027"] },
+    { "q": "What are the payment terms for the convocation voucher?", "any": ["PAYMENT TERMS"] },
+
+    { "q": "Which town or city does she live in?", "any": ["Chiniot"] },
+    { "q": "How much money do I owe the bank for tuition?", "any": ["103,188"] },
+    { "q": "Can she collaborate with a team using code versioning?", "any": ["Git-based workflows", "version-controlled teams"] },
+    { "q": "What is her highest level of schooling?", "any": ["Bachelor in Software Engineering"] },
+    { "q": "Has she worked on healthcare technology?", "any": ["skin disease"] },
+    { "q": "Is there a penalty if I pay the university fee late?", "any": ["PKR 100 per day"] },
+
+    { "q": "What is the capital of France?", "negative": true },
+    { "q": "What is her expected salary?", "negative": true },
+    { "q": "Does she have experience with Rust or Kubernetes?", "negative": true }
+  ]
+}

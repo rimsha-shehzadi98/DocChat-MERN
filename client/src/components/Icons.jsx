@@ -95,6 +95,17 @@ export const UploadIcon = (p) => (
     <path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
   </Svg>
 );
+export const SendIcon = (p) => (
+  <Svg {...p}>
+    <path d="M5 12l15-8-6 16-3-7z" />
+    <path d="M11 13l9-9" />
+  </Svg>
+);
+export const StopIcon = (p) => (
+  <Svg {...p}>
+    <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+  </Svg>
+);
 export const SearchIcon = (p) => (
   <Svg {...p}>
     <circle cx="11" cy="11" r="7" />

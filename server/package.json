@@ -9,6 +9,8 @@
     "worker": "nodemon src/worker/index.js",
     "create-index": "node scripts/createVectorIndex.js",
     "reprocess": "node scripts/reprocessAll.js",
+    "eval": "node scripts/evalRetrieval.js",
+    "eval:live": "node scripts/evalLive.js",
     "test": "node --test \"test/**/*.test.js\""
   },
   "keywords": [],

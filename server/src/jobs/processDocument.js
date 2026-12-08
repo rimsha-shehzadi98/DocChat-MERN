@@ -7,7 +7,7 @@ const Document = require("../models/Document");
 const Chunk = require("../models/Chunk");
 const storage = require("../services/storage");
 const { extractPages } = require("../services/pdfText");
-const { chunkText } = require("../services/chunker");
+const { chunkText, withContext } = require("../services/chunker");
 const { embedDocuments } = require("../services/embeddings");
 const { INDEX_NAME } = require("../config/search");
 
@@ -67,9 +67,9 @@ async function processDocument(job) {
       throw new NoTextError("No readable text found. This may be a scanned document (images only).");
     }
 
-    // 3. Turn every chunk into an embedding
+    // 3. Turn every chunk into an embedding (with the file name and page in front, see withContext)
     const vectors = await embedDocuments(
-      pieces.map((p) => p.text),
+      pieces.map((p) => withContext(doc.title, p.page, p.text)),
       async (done, total) => job.updateProgress?.(Math.round((done / total) * 100))
     );
 
@@ -79,6 +79,7 @@ async function processDocument(job) {
       pieces.map((p, i) => ({
         orgId: doc.orgId,                     // copied from the document: this is the company filter
         documentId: doc._id,
+        title: doc.title,
         page: p.page,
         chunkIndex: i,
         text: p.text,

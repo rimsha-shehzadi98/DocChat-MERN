@@ -4,7 +4,17 @@
 // Why overlap? A sentence cut in half loses its meaning. Repeating the last ~200 characters at the start
 // of the next chunk means an idea sitting on a boundary still appears whole in at least one chunk.
 
-const DEFAULTS = { size: 1000, overlap: 200, min: 20 };
+// 500 characters is about one short paragraph. Smaller pieces match a question more precisely than big ones
+// (measured with `npm run eval`: pieces of 1000 found the right answer first 80% of the time, 500 did 85%).
+const DEFAULTS = { size: 500, overlap: 100, min: 20 };
+
+// The text we EMBED for a piece: the file name and page are added in front, so a question that mentions
+// "convocation voucher" can match the right file even when the piece itself never says it.
+// (The piece is still STORED and SHOWN without this extra line.)
+function withContext(title, page, text) {
+  const name = String(title).replace(/\.pdf$/i, "").replace(/_+/g, " ");
+  return `${name} (page ${page})\n${text}`;
+}
 
 function chunkText(text, options = {}) {
   const { size, overlap, min } = { ...DEFAULTS, ...options };
@@ -38,4 +48,4 @@ function chunkText(text, options = {}) {
   return chunks;
 }
 
-module.exports = { chunkText, DEFAULTS };
+module.exports = { chunkText, withContext, DEFAULTS };
