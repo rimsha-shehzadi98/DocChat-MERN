@@ -1,18 +1,22 @@
 // client/src/pages/Register.jsx
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { useToast } from "../ToastContext";
+import { safeNext, withNext } from "../nav";
 import AuthShell from "../components/AuthShell";
 
 export default function Register() {
   const { register } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const next = safeNext(search);
+  const invitedEmail = new URLSearchParams(search).get("email") || "";   // from an invitation link
 
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(invitedEmail);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -21,7 +25,7 @@ export default function Register() {
     setBusy(true);
     try {
       await register(name, email, password);
-      navigate("/");
+      navigate(next, { replace: true });
     } catch (err) {
       toast(err.message, "error"); // e.g. "email already registered"
       setBusy(false);
@@ -34,7 +38,7 @@ export default function Register() {
       subtitle="Start asking your documents questions in minutes."
       footer={
         <>
-          Already registered? <Link to="/login">Log in</Link>
+          Already registered? <Link to={withNext("/login", next === "/" ? "" : next, email)}>Log in</Link>
         </>
       }
     >
@@ -45,7 +49,13 @@ export default function Register() {
         </label>
         <label className="field">
           <span>Email</span>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            readOnly={Boolean(invitedEmail)}              // an invitation only works for this exact address
+            required
+          />
         </label>
         <label className="field">
           <span>Password</span>

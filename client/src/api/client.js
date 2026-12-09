@@ -141,6 +141,18 @@ export const api = {
   getDocumentFile: (id) => requestBlob(`/api/documents/${id}/file`),
   retryDocument: (id) => request(`/api/documents/${id}/retry`, { method: "POST" }),
 
+  listMembers: () => request("/api/members"),
+  changeRole: (userId, role) => request(`/api/members/${userId}`, { method: "PATCH", body: { role } }),
+  removeMember: (userId) => request(`/api/members/${userId}`, { method: "DELETE" }),
+
+  listInvites: () => request("/api/invites"),
+  createInvite: (email, role) => request("/api/invites", { method: "POST", body: { email, role } }),
+  cancelInvite: (id) => request(`/api/invites/${id}`, { method: "DELETE" }),
+
+  // For the person who received an invitation link
+  invitationInfo: (token) => request(`/api/invitations/${encodeURIComponent(token)}`),
+  acceptInvitation: (token) => request(`/api/invitations/${encodeURIComponent(token)}/accept`, { method: "POST" }),
+
   search: (query) => request("/api/search", { method: "POST", body: { query } }),
 
   chat: chatStream,

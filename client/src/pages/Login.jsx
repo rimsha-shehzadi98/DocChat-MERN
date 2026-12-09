@@ -1,18 +1,21 @@
 // client/src/pages/Login.jsx
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { useToast } from "../ToastContext";
+import { safeNext, withNext } from "../nav";
 import AuthShell from "../components/AuthShell";
 
 export default function Login() {
   const { login } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const next = safeNext(search);                              // where to go after logging in (for invitation links)
 
   // Each form field is a piece of "state". React re-draws the page when state changes.
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(new URLSearchParams(search).get("email") || "");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -21,7 +24,7 @@ export default function Login() {
     setBusy(true);
     try {
       await login(email, password);
-      navigate("/");               // success: go to the app
+      navigate(next, { replace: true });   // success: go where they were headed (usually the app)
     } catch (err) {
       toast(err.message, "error"); // e.g. "wrong email or password"
       setBusy(false);
@@ -34,7 +37,7 @@ export default function Login() {
       subtitle="Log in to ask questions about your company's documents."
       footer={
         <>
-          No account? <Link to="/register">Create one</Link>
+          No account? <Link to={withNext("/register", next === "/" ? "" : next, email)}>Create one</Link>
         </>
       }
     >

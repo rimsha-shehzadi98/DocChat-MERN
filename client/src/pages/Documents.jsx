@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { useOrg } from "../OrgContext";
+import { useAuth } from "../AuthContext";
 import { useToast } from "../ToastContext";
 import { useDocViewer } from "../useDocViewer";
 import DropZone from "../components/DropZone";
@@ -17,7 +18,10 @@ function formatSize(bytes) {
 
 export default function Documents() {
   const { activeId, activeOrg } = useOrg();
+  const { user } = useAuth();
   const toast = useToast();
+  // Admins can delete anything; everyone else only their own uploads (the server enforces the same rule)
+  const canDelete = (d) => activeOrg?.role === "admin" || String(d.uploadedBy) === String(user.id);
   const [docs, setDocs] = useState(null);          // null = loading
   const [uploading, setUploading] = useState(false);
   const { openDoc, openingId, viewerElement } = useDocViewer();
@@ -147,9 +151,11 @@ export default function Documents() {
                 >
                   {openingId === d._id ? <span className="spinner small" /> : <ExternalIcon size={18} />}
                 </button>
-                <button className="icon-btn danger-hover" onClick={() => handleDelete(d)} aria-label={`Delete ${d.title}`}>
-                  <TrashIcon size={18} />
-                </button>
+                {canDelete(d) && (
+                  <button className="icon-btn danger-hover" onClick={() => handleDelete(d)} aria-label={`Delete ${d.title}`}>
+                    <TrashIcon size={18} />
+                  </button>
+                )}
               </li>
             ))}
           </ul>

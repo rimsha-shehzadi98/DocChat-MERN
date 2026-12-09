@@ -560,6 +560,46 @@ input:disabled { opacity: 0.55; cursor: not-allowed; }
 .badge-ready { color: var(--success); background: var(--success-soft); }
 .badge-failed { color: var(--danger); background: var(--danger-soft); }
 
+/* Members and invitations */
+a.btn { text-decoration: none; }
+a.btn:hover { text-decoration: none; }
+.invite-email { margin: 0; padding: 10px 14px; text-align: center; font-weight: 700; background: var(--surface-2); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+
+.invite-card { margin-bottom: 18px; display: flex; flex-direction: column; gap: 6px; }
+.invite-form { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.invite-form input { flex: 1; min-width: 220px; }
+.invite-form select { width: auto; }
+.link-box {
+  margin-top: 14px;
+  padding: 14px;
+  background: var(--success-soft);
+  border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+  border-radius: var(--radius-sm);
+  animation: popIn 0.25s var(--ease) both;
+}
+.link-box p { margin: 0 0 10px; }
+.copy-row { display: flex; gap: 8px; }
+.copy-row input { flex: 1; font-size: 0.85rem; }
+
+.people-card { margin-bottom: 18px; padding: 10px; }
+.section-title { padding: 12px 12px 6px; }
+.people { list-style: none; margin: 0; padding: 0; }
+.person { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: var(--radius-sm); transition: background-color 0.2s; animation: popIn 0.3s var(--ease) both; }
+.person + .person { border-top: 1px solid var(--border); }
+.person:hover { background: var(--surface-2); }
+.person-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.person-info strong { display: flex; align-items: center; gap: 8px; }
+.person-info .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar.static { cursor: default; flex-shrink: 0; }
+.avatar.static:hover { transform: none; box-shadow: none; }
+.avatar.pending { color: var(--muted); background: var(--surface-2); }
+.role-select { width: auto; padding: 7px 10px; font-weight: 600; }
+
+@media (max-width: 600px) {
+  .person { flex-wrap: wrap; }
+  .person-info { flex-basis: calc(100% - 60px); }
+}
+
 /* Chat */
 .btn-ghost { padding: 8px 12px; color: var(--muted); background: transparent; border: 1px solid var(--border); font-weight: 600; }
 .btn-ghost:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }

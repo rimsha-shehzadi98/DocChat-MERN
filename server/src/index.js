@@ -14,6 +14,9 @@ const noteRoutes = require("./routes/notes");
 const documentRoutes = require("./routes/documents");
 const searchRoutes = require("./routes/search");
 const chatRoutes = require("./routes/chat");
+const memberRoutes = require("./routes/members");
+const inviteRoutes = require("./routes/invites");
+const invitationRoutes = require("./routes/invitations");
 
 const app = express();               // create the app (the "kitchen manager")
 const PORT = process.env.PORT || 4000;
@@ -48,6 +51,9 @@ app.use("/api/notes", noteRoutes);
 app.use("/api/documents", documentRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/members", memberRoutes);          // who is in my company
+app.use("/api/invites", inviteRoutes);          // admins: invite people
+app.use("/api/invitations", invitationRoutes);  // invited people: open and accept an invitation
 
 // Error handler: any error thrown in a route ends up here and becomes a clean JSON reply.
 // (Express recognises it as an error handler because it has FOUR parameters.)

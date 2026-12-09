@@ -18,7 +18,7 @@ export function AuthProvider({ children }) {
     }
     api
       .me()
-      .then(setUser)
+      .then((u) => setUser({ ...u, id: u.id || u._id }))   // /me names it _id, login names it id: use one name everywhere
       .catch(() => clearToken())   // token expired or fake: forget it
       .finally(() => setLoading(false));
   }, []);
